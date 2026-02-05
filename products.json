@@ -1,0 +1,28 @@
+[
+    {
+        "id": 1,
+        "name": "极客资源包 01",
+        "price": 19.9,
+        "stock": 91,
+        "download_url": "https://pan.baidu.com/s/123",
+        "description": "内含核心源码与加密文档。"
+    },
+    {
+        "id": 1,
+        "name": "高级 Python 课程",
+        "price": 99.0,
+        "stock": 99,
+        "download_url": "https://pan.baidu.com/s/123",
+        "description": "包含 20 章节深度解析，适合进阶开发者。",
+        "image_url": "/static/images/python_course.jpg"
+    },
+    {
+        "id": 2,
+        "name": "机械键盘",
+        "price": 299.0,
+        "stock": 96,
+        "download_url": "https://pan.baidu.com/s/123",
+        "description": "青轴，RGB 灯光，全键无冲。",
+        "image_url": "/static/images/keyboard.jpg"
+    }
+]

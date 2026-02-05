@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>安全支付核实 - Resources Shop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .animate-pulse-soft { animation: pulse-soft 2s infinite; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white p-8 rounded-[2.5rem] shadow-2xl shadow-indigo-100 max-w-sm w-full border border-slate-100"
+         x-data="{
+            phone: '',
+            loading: false,
+            waitingConfirm: false,
+            pollInterval: null,
+            orderId: '{{ order_id }}',
+            errorMsg: '',
+            successMsg: '',
+            async verifyPayment() {
+                if (!/^1[3-9]\d{9}$/.test(this.phone)) {
+                    this.errorMsg = '请输入有效的11位手机号';
+                    return;
+                }
+                this.errorMsg = '';
+                this.loading = true;
+
+                try {
+                    let formData = new FormData();
+                    formData.append('phone', this.phone);
+
+                    // 提交支付信息
+                    const response = await fetch(`/api/sim_verify/${this.orderId}`, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        // 提交成功，开始轮询等待管理员确认
+                        this.loading = false;
+                        this.waitingConfirm = true;
+                        this.successMsg = result.msg || '支付信息已提交';
+                        this.startPolling();
+                    } else {
+                        this.errorMsg = result.msg || '提交失败，请重试';
+                        this.loading = false;
+                    }
+                } catch (e) {
+                    this.errorMsg = '网络错误，请稍后再试';
+                    this.loading = false;
+                }
+            },
+            startPolling() {
+                // 每3秒轮询一次支付状态
+                this.pollInterval = setInterval(async () => {
+                    try {
+                        const response = await fetch(`/api/check_payment/${this.orderId}`);
+                        const result = await response.json();
+
+                        if (result.status === 'paid') {
+                            // 支付已确认，跳转到订单页
+                            this.stopPolling();
+                            this.successMsg = '支付确认成功！正在跳转...';
+                            setTimeout(() => {
+                                window.location.href = '/orders';
+                            }, 1000);
+                        }
+                        // 如果是 pending，继续等待
+                    } catch (e) {
+                        console.error('轮询出错:', e);
+                    }
+                }, 3000);
+            },
+            stopPolling() {
+                if (this.pollInterval) {
+                    clearInterval(this.pollInterval);
+                    this.pollInterval = null;
+                }
+            }
+         }" x-init="$watch('waitingConfirm', val => { if (!val) this.stopPolling(); })">
+
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-12 h-12 bg-indigo-50 rounded-full mb-4">
+                <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                </svg>
+            </div>
+            <h2 class="text-xl font-bold text-slate-800">支付核实</h2>
+            <p class="text-sm text-slate-400 mt-1">订单号: {{ order_id }}</p>
+        </div>
+
+        <div class="bg-slate-50 rounded-2xl p-4 mb-6 border border-slate-100">
+            <div class="flex justify-between items-center">
+                <span class="text-xs font-medium text-slate-500">应付总额</span>
+                <span class="text-2xl font-black text-indigo-600 font-mono">¥{{ product.price }}</span>
+            </div>
+            <div class="mt-2 text-xs text-slate-400 border-t border-slate-200 pt-2 truncate">
+                购买项目：{{ product.name }}
+            </div>
+        </div>
+
+        <div class="mb-6">
+            <label class="block text-xs font-bold text-slate-500 mb-2 ml-1">凭证手机号 (极其重要)</label>
+            <input type="tel"
+                   x-model="phone"
+                   placeholder="11位手机号"
+                   class="w-full px-5 py-4 rounded-2xl border-2 border-slate-100 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-50 transition-all text-lg font-medium"
+                   :disabled="loading || waitingConfirm">
+            <p x-show="errorMsg" x-text="errorMsg" class="text-rose-500 text-xs mt-2 ml-1 font-medium" x-cloak></p>
+            <p x-show="successMsg && !waitingConfirm" x-text="successMsg" class="text-green-600 text-xs mt-2 ml-1 font-medium" x-cloak></p>
+        </div>
+
+        <div class="relative group mb-8">
+            <div class="absolute -inset-1 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-1000"></div>
+            <div class="relative bg-white border-2 border-slate-100 rounded-2xl p-4 flex flex-col items-center">
+                <img src="/api/qrcode?data=SIMULATED_PAYMENT_{{ order_id }}" class="w-36 h-36 grayscale opacity-80" :class="loading && 'animate-pulse-soft'">
+                <div class="mt-4 px-4 py-1 bg-slate-100 rounded-full">
+                    <span class="text-[10px] font-bold text-slate-400 tracking-wider">线下支付 - 等待确认</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 等待管理员确认的提示 -->
+        <div x-show="waitingConfirm" x-cloak class="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-2xl">
+            <div class="flex items-center">
+                <svg class="animate-spin h-5 w-5 text-blue-600 mr-3" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <div class="text-blue-800 text-sm">
+                    <p class="font-bold">支付信息已提交</p>
+                    <p class="text-blue-600 mt-1">管理员确认后将自动跳转，请勿关闭页面...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 确认成功的提示 -->
+        <div x-show="waitingConfirm && successMsg.includes('成功')" x-cloak class="mb-6 p-4 bg-green-50 border border-green-200 rounded-2xl">
+            <div class="flex items-center">
+                <svg class="h-5 w-5 text-green-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+                <div class="text-green-800 text-sm">
+                    <p class="font-bold" x-text="successMsg"></p>
+                </div>
+            </div>
+        </div>
+
+        <button @click="verifyPayment()"
+                :disabled="loading || waitingConfirm"
+                class="relative w-full overflow-hidden bg-indigo-600 text-white py-5 rounded-2xl font-bold text-lg hover:bg-indigo-700 transition-all active:scale-[0.98] disabled:bg-slate-200 disabled:text-slate-400 group">
+            <div class="relative z-10 flex items-center justify-center">
+                <template x-if="!loading && !waitingConfirm">
+                    <span class="flex items-center">
+                        提交支付信息
+                        <svg class="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+                    </span>
+                </template>
+                <template x-if="loading">
+                    <span class="flex items-center">
+                        <svg class="animate-spin h-5 w-5 mr-3 text-white" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        提交中...
+                    </span>
+                </template>
+                <template x-if="waitingConfirm">
+                    <span class="flex items-center">
+                        <svg class="animate-spin h-5 w-5 mr-3 text-white" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        等待管理员确认...
+                    </span>
+                </template>
+            </div>
+        </button>
+
+        <p class="text-center text-[10px] text-slate-400 mt-6 leading-relaxed">
+            提交支付信息后，请等待管理员确认。<br>确认后将自动发放解压密码和下载链接。
+        </p>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8"><title>我的订单</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body class="bg-slate-50 min-h-screen p-4" x-data="{ showModal: false, code: '' }">
+    <div class="max-w-3xl mx-auto">
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-2xl font-bold text-slate-800">订单历史</h1>
+            <a href="/" class="text-sm text-indigo-600">返回商店</a>
+        </div>
+        
+        <form action="/orders/search" method="post" class="flex gap-2 mb-8">
+            <input type="text" name="query" placeholder="输入手机号找回订单" class="flex-1 px-4 py-2 rounded-lg border-none shadow-sm outline-none focus:ring-2 focus:ring-indigo-500">
+            <button type="submit" class="bg-slate-800 text-white px-6 py-2 rounded-lg font-bold">搜索</button>
+        </form>
+
+        <div class="space-y-4">
+            {% for o in orders %}
+            <div class="bg-white p-6 rounded-2xl shadow-sm flex justify-between items-center">
+                <div>
+                    <h3 class="font-bold text-slate-800">{{ o.product_name }}</h3>
+                    <p class="text-xs text-slate-400 mt-1">{{ o.time }} | 订单号: {{ o.order_id }}</p>
+                </div>
+                <div class="flex gap-2">
+                    <button @click="showModal = true; code = '{{ o.pickup_code }}'" class="text-xs bg-indigo-50 text-indigo-600 px-4 py-2 rounded-full font-bold">看密码</button>
+                    <a href="{{ o.download_url }}" target="_blank" class="text-xs bg-slate-50 text-slate-600 px-4 py-2 rounded-full font-bold">下载</a>
+                </div>
+            </div>
+            {% else %}
+            <p class="text-center text-slate-400 py-20">暂无相关订单记录</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div x-show="showModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50" x-cloak>
+        <div class="bg-white p-8 rounded-3xl max-w-xs w-full text-center relative" @click.away="showModal = false">
+            <p class="text-xs font-bold text-slate-400 mb-4">解压密码凭证</p>
+            <img :src="'/api/qrcode?data=' + code" class="w-40 h-40 mx-auto border p-2 rounded-xl">
+            <p class="mt-4 text-xl font-mono font-bold text-indigo-600" x-text="code"></p>
+            <button @click="showModal = false" class="mt-6 w-full py-2 text-slate-400 text-sm">关闭窗口</button>
+        </div>
+    </div>
+</body>
+</html>

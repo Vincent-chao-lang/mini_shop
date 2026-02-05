@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python:*)",
+      "Bash(curl:*)",
+      "Bash(chmod:*)",
+      "Bash(./test_admin.sh:*)",
+      "Bash(./test_payment_flow.sh:*)",
+      "Bash(ls:*)"
+    ]
+  }
+}

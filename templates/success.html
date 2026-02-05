@@ -1,0 +1,36 @@
+{#
+    旧支付成功页面（已弃用）
+
+    ⚠️ 此模板已弃用，新流程直接跳转到 /orders 订单列表页
+
+    旧流程：/success/{pid} → success.html（支付成功页）
+    新流程：/pay/{pid} → 提交手机号 → 管理员确认 → /orders（订单列表）
+
+    保留原因：方便快速回滚和代码参考
+    计划删除：v2.0
+#}
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8"><title>提取资源</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-indigo-50 flex items-center justify-center min-h-screen p-4">
+    <div class="bg-white p-8 rounded-3xl shadow-xl max-w-md w-full text-center border-t-8 border-indigo-600">
+        <h2 class="text-2xl font-bold text-slate-800">付款成功</h2>
+        <p class="text-slate-400 text-sm mt-1">请妥善保存解压密码</p>
+        
+        <div class="mt-8 p-6 bg-slate-50 rounded-2xl border border-slate-100">
+            <p class="text-[10px] text-slate-400 font-bold tracking-widest uppercase">文件解压密码</p>
+            <p class="text-2xl font-mono font-bold text-indigo-600 mt-2 select-all">{{ order.pickup_code }}</p>
+        </div>
+        
+        <a href="{{ order.download_url }}" target="_blank" 
+           class="mt-6 flex items-center justify-center w-full bg-slate-800 text-white py-4 rounded-2xl font-bold hover:bg-slate-900 shadow-xl transition-transform active:scale-95">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+            前往云盘下载资源
+        </a>
+        <a href="/" class="block mt-6 text-sm text-slate-400 hover:text-indigo-600">返回首页</a>
+    </div>
+</body>
+</html>
